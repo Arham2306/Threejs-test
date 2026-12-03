@@ -1,0 +1,1378 @@
+{
+  "inspectedAt": "2026-12-02T22:58:50.283Z",
+  "models": {
+    "models/deer/Deer.glb": {
+      "fileSizeKB": 646.6,
+      "meshCount": 1,
+      "totalVertices": 4276,
+      "totalTriangles": 2096,
+      "materials": [
+        {
+          "index": 0,
+          "name": "Main_Light",
+          "doubleSided": false,
+          "alphaMode": "OPAQUE"
+        },
+        {
+          "index": 1,
+          "name": "Main",
+          "doubleSided": false,
+          "alphaMode": "OPAQUE"
+        },
+        {
+          "index": 2,
+          "name": "Main_Dark",
+          "doubleSided": false,
+          "alphaMode": "OPAQUE"
+        },
+        {
+          "index": 3,
+          "name": "Hooves",
+          "doubleSided": false,
+          "alphaMode": "OPAQUE"
+        },
+        {
+          "index": 4,
+          "name": "Eye_Lighter",
+          "doubleSided": false,
+          "alphaMode": "OPAQUE"
+        },
+        {
+          "index": 5,
+          "name": "Eye_Black",
+          "doubleSided": false,
+          "alphaMode": "OPAQUE"
+        },
+        {
+          "index": 6,
+          "name": "Eye_White",
+          "doubleSided": false,
+          "alphaMode": "OPAQUE"
+        }
+      ],
+      "meshes": [
+        {
+          "index": 0,
+          "name": "Deer",
+          "vertices": 4276,
+          "triangles": 2096,
+          "boundsMin": [
+            -0.00729489233344793,
+            -0.0275511518120766,
+            -0.000131073291413486
+          ],
+          "boundsMax": [
+            0.0072948937304318,
+            0.0164219588041306,
+            0.0426097773015499
+          ],
+          "primitives": [
+            {
+              "material": "Main_Light",
+              "vertices": 828,
+              "triangles": 404
+            },
+            {
+              "material": "Main",
+              "vertices": 2654,
+              "triangles": 1310
+            },
+            {
+              "material": "Main_Dark",
+              "vertices": 156,
+              "triangles": 76
+            },
+            {
+              "material": "Hooves",
+              "vertices": 366,
+              "triangles": 178
+            },
+            {
+              "material": "Eye_Lighter",
+              "vertices": 160,
+              "triangles": 80
+            },
+            {
+              "material": "Eye_Black",
+              "vertices": 100,
+              "triangles": 44
+            },
+            {
+              "material": "Eye_White",
+              "vertices": 12,
+              "triangles": 4
+            }
+          ]
+        }
+      ],
+      "skins": [
+        {
+          "index": 0,
+          "name": "skin_0",
+          "jointCount": 46,
+          "joints": [
+            "Body",
+            "Back",
+            "Torso",
+            "Torso2",
+            "Torso3",
+            "Neck1",
+            "Neck2",
+            "Neck3",
+            "Head",
+            "Ear1.L",
+            "Ear2.L",
+            "Ear3.L",
+            "Ear4.L",
+            "Ear1.R",
+            "Ear2.R",
+            "Ear3.R",
+            "Ear4.R",
+            "FrontShoulder.L",
+            "FrontUpperLeg.L",
+            "FrontLowerLeg.L",
+            "FrontShoulder.R",
+            "FrontUpperLeg.R",
+            "FrontLowerLeg.R",
+            "BackShoulder.L",
+            "BackLeg.L",
+            "BackUpperLeg.L",
+            "BackLowerLeg.L",
+            "BackShoulder.R",
+            "BackLeg.R",
+            "BackUpperLeg.R",
+            "BackLowerLeg.R",
+            "Tail1",
+            "Tail2",
+            "Tail3",
+            "PoleTargetBack.L",
+            "PoleTarget.L",
+            "PoleTargetBack.R",
+            "PoleTarget.R",
+            "IKBackLeg.L",
+            "FFB.L",
+            "IKFrontLeg.L",
+            "FF.L",
+            "IKBackLeg.R",
+            "FFB.R",
+            "IKFrontLeg.R",
+            "FF.R"
+          ]
+        }
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "AnimalArmature|Attack_Headbutt",
+          "durationSec": 0.7917,
+          "channels": 22,
+          "samplers": 22,
+          "totalKeyframes": 440
+        },
+        {
+          "index": 1,
+          "name": "AnimalArmature|Attack_Kick",
+          "durationSec": 0.7917,
+          "channels": 32,
+          "samplers": 32,
+          "totalKeyframes": 640
+        },
+        {
+          "index": 2,
+          "name": "AnimalArmature|Death",
+          "durationSec": 0.8333,
+          "channels": 30,
+          "samplers": 30,
+          "totalKeyframes": 630
+        },
+        {
+          "index": 3,
+          "name": "AnimalArmature|Eating",
+          "durationSec": 6,
+          "channels": 23,
+          "samplers": 23,
+          "totalKeyframes": 3335
+        },
+        {
+          "index": 4,
+          "name": "AnimalArmature|Gallop",
+          "durationSec": 0.5,
+          "channels": 39,
+          "samplers": 39,
+          "totalKeyframes": 507
+        },
+        {
+          "index": 5,
+          "name": "AnimalArmature|Gallop_Jump",
+          "durationSec": 1.375,
+          "channels": 41,
+          "samplers": 41,
+          "totalKeyframes": 1394
+        },
+        {
+          "index": 6,
+          "name": "AnimalArmature|Idle",
+          "durationSec": 3.3333,
+          "channels": 23,
+          "samplers": 23,
+          "totalKeyframes": 1863
+        },
+        {
+          "index": 7,
+          "name": "AnimalArmature|Idle_2",
+          "durationSec": 3.3333,
+          "channels": 23,
+          "samplers": 23,
+          "totalKeyframes": 1863
+        },
+        {
+          "index": 8,
+          "name": "AnimalArmature|Idle_Headlow",
+          "durationSec": 3.3333,
+          "channels": 23,
+          "samplers": 23,
+          "totalKeyframes": 1863
+        },
+        {
+          "index": 9,
+          "name": "AnimalArmature|Idle_HitReact_Left",
+          "durationSec": 0.4583,
+          "channels": 20,
+          "samplers": 20,
+          "totalKeyframes": 240
+        },
+        {
+          "index": 10,
+          "name": "AnimalArmature|Idle_HitReact_Right",
+          "durationSec": 0.5,
+          "channels": 21,
+          "samplers": 21,
+          "totalKeyframes": 273
+        },
+        {
+          "index": 11,
+          "name": "AnimalArmature|Jump_toIdle",
+          "durationSec": 1.5,
+          "channels": 41,
+          "samplers": 41,
+          "totalKeyframes": 1517
+        },
+        {
+          "index": 12,
+          "name": "AnimalArmature|Walk",
+          "durationSec": 1.1667,
+          "channels": 34,
+          "samplers": 34,
+          "totalKeyframes": 986
+        }
+      ]
+    },
+    "models/deer/Stag.glb": {
+      "fileSizeKB": 669.1,
+      "meshCount": 2,
+      "totalVertices": 7435,
+      "totalTriangles": 3667,
+      "materials": [
+        {
+          "index": 0,
+          "name": "Material.001",
+          "doubleSided": false,
+          "alphaMode": "OPAQUE"
+        },
+        {
+          "index": 1,
+          "name": "Material.003",
+          "doubleSided": false,
+          "alphaMode": "OPAQUE"
+        },
+        {
+          "index": 2,
+          "name": "Material",
+          "doubleSided": false,
+          "alphaMode": "OPAQUE"
+        },
+        {
+          "index": 3,
+          "name": "Material.010",
+          "doubleSided": false,
+          "alphaMode": "OPAQUE"
+        },
+        {
+          "index": 4,
+          "name": "Material.001",
+          "doubleSided": false,
+          "alphaMode": "OPAQUE"
+        },
+        {
+          "index": 5,
+          "name": "Material.011",
+          "doubleSided": false,
+          "alphaMode": "OPAQUE"
+        }
+      ],
+      "meshes": [
+        {
+          "index": 0,
+          "name": "Stag_Horns",
+          "vertices": 3232,
+          "triangles": 1616,
+          "boundsMin": [
+            -0.0126804243773222,
+            -0.0049373647198081,
+            -0.00030118745053187
+          ],
+          "boundsMax": [
+            0.0126804215833545,
+            0.0180728286504745,
+            0.0141079956665635
+          ],
+          "primitives": [
+            {
+              "material": "Material.001",
+              "vertices": 3232,
+              "triangles": 1616
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "Stag",
+          "vertices": 4203,
+          "triangles": 2051,
+          "boundsMin": [
+            -0.00733308587223291,
+            -0.0303586851805449,
+            0.0000970346300164238
+          ],
+          "boundsMax": [
+            0.00733308726921678,
+            0.0180161837488413,
+            0.041922464966774
+          ],
+          "primitives": [
+            {
+              "material": "Material.003",
+              "vertices": 1689,
+              "triangles": 825
+            },
+            {
+              "material": "Material",
+              "vertices": 1898,
+              "triangles": 930
+            },
+            {
+              "material": "Material.010",
+              "vertices": 150,
+              "triangles": 74
+            },
+            {
+              "material": "Material.001",
+              "vertices": 366,
+              "triangles": 178
+            },
+            {
+              "material": "Material.011",
+              "vertices": 100,
+              "triangles": 44
+            }
+          ]
+        }
+      ],
+      "skins": [
+        {
+          "index": 0,
+          "name": "skin_0",
+          "jointCount": 38,
+          "joints": [
+            "Body",
+            "Back",
+            "Torso",
+            "Torso2",
+            "Torso3",
+            "Neck1",
+            "Neck2",
+            "Neck3",
+            "Head",
+            "FrontShoulder.L",
+            "FrontUpperLeg.L",
+            "FrontLowerLeg.L",
+            "FrontShoulder.R",
+            "FrontUpperLeg.R",
+            "FrontLowerLeg.R",
+            "BackShoulder.L",
+            "BackLeg.L",
+            "BackUpperLeg.L",
+            "BackLowerLeg.L",
+            "BackShoulder.R",
+            "BackLeg.R",
+            "BackUpperLeg.R",
+            "BackLowerLeg.R",
+            "Tail1",
+            "Tail2",
+            "Tail3",
+            "PoleTargetBack.L",
+            "PoleTarget.L",
+            "PoleTargetBack.R",
+            "PoleTarget.R",
+            "IKBackLeg.L",
+            "FFB.L",
+            "IKFrontLeg.L",
+            "FF.L",
+            "IKBackLeg.R",
+            "FFB.R",
+            "IKFrontLeg.R",
+            "FF.R"
+          ]
+        }
+      ],
+      "animations": [
+        {
+          "index": 0,
+          "name": "AnimalArmature|Attack_Headbutt",
+          "durationSec": 0.7917,
+          "channels": 22,
+          "samplers": 22,
+          "totalKeyframes": 440
+        },
+        {
+          "index": 1,
+          "name": "AnimalArmature|Attack_Kick",
+          "durationSec": 0.7917,
+          "channels": 28,
+          "samplers": 28,
+          "totalKeyframes": 560
+        },
+        {
+          "index": 2,
+          "name": "AnimalArmature|Death",
+          "durationSec": 1.0833,
+          "channels": 30,
+          "samplers": 30,
+          "totalKeyframes": 810
+        },
+        {
+          "index": 3,
+          "name": "AnimalArmature|Eating",
+          "durationSec": 12.0833,
+          "channels": 19,
+          "samplers": 19,
+          "totalKeyframes": 5529
+        },
+        {
+          "index": 4,
+          "name": "AnimalArmature|Gallop",
+          "durationSec": 0.5,
+          "channels": 32,
+          "samplers": 32,
+          "totalKeyframes": 416
+        },
+        {
+          "index": 5,
+          "name": "AnimalArmature|Gallop_Jump",
+          "durationSec": 1.375,
+          "channels": 35,
+          "samplers": 35,
+          "totalKeyframes": 1190
+        },
+        {
+          "index": 6,
+          "name": "AnimalArmature|Idle",
+          "durationSec": 3.3333,
+          "channels": 21,
+          "samplers": 21,
+          "totalKeyframes": 1701
+        },
+        {
+          "index": 7,
+          "name": "AnimalArmature|Idle_2",
+          "durationSec": 3.3333,
+          "channels": 21,
+          "samplers": 21,
+          "totalKeyframes": 1701
+        },
+        {
+          "index": 8,
+          "name": "AnimalArmature|Idle_Headlow",
+          "durationSec": 3.3333,
+          "channels": 23,
+          "samplers": 23,
+          "totalKeyframes": 1863
+        },
+        {
+          "index": 9,
+          "name": "AnimalArmature|Idle_HitReact_Left",
+          "durationSec": 0.4583,
+          "channels": 20,
+          "samplers": 20,
+          "totalKeyframes": 240
+        },
+        {
+          "index": 10,
+          "name": "AnimalArmature|Idle_HitReact_Right",
+          "durationSec": 0.5,
+          "channels": 21,
+          "samplers": 21,
+          "totalKeyframes": 273
+        },
+        {
+          "index": 11,
+          "name": "AnimalArmature|Jump_toIdle",
+          "durationSec": 1.5,
+          "channels": 35,
+          "samplers": 35,
+          "totalKeyframes": 1295
+        },
+        {
+          "index": 12,
+          "name": "AnimalArmature|Walk",
+          "durationSec": 1.1667,
+          "channels": 31,
+          "samplers": 31,
+          "totalKeyframes": 899
+        }
+      ]
+    },
+    "models/env/dead_tree_trunk/dead_tree_trunk_1k.gltf": {
+      "fileSizeKB": 2.7,
+      "meshCount": 1,
+      "totalVertices": 52593,
+      "totalTriangles": 101802,
+      "materials": [
+        {
+          "index": 0,
+          "name": "dead_tree_trunk",
+          "doubleSided": true,
+          "alphaMode": "OPAQUE"
+        }
+      ],
+      "meshes": [
+        {
+          "index": 0,
+          "name": "dead_tree",
+          "vertices": 52593,
+          "triangles": 101802,
+          "boundsMin": [
+            -1.5391005277633667,
+            -0.02773353084921837,
+            -0.17080287635326385
+          ],
+          "boundsMax": [
+            1.5119144916534424,
+            0.2626980245113373,
+            0.10672463476657867
+          ],
+          "primitives": [
+            {
+              "material": "dead_tree_trunk",
+              "vertices": 52593,
+              "triangles": 101802
+            }
+          ]
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "models/env/dead_tree_trunk/dead_tree_trunk_opt.glb": {
+      "fileSizeKB": 2722.5,
+      "meshCount": 1,
+      "totalVertices": 6933,
+      "totalTriangles": 12213,
+      "materials": [
+        {
+          "index": 0,
+          "name": "dead_tree_trunk",
+          "doubleSided": true,
+          "alphaMode": "OPAQUE"
+        }
+      ],
+      "meshes": [
+        {
+          "index": 0,
+          "name": "dead_tree",
+          "vertices": 6933,
+          "triangles": 12213,
+          "boundsMin": [
+            -1.5391005277633667,
+            -0.027082093060016632,
+            -0.17080287635326385
+          ],
+          "boundsMax": [
+            1.5119144916534424,
+            0.2626980245113373,
+            0.10672463476657867
+          ],
+          "primitives": [
+            {
+              "material": "dead_tree_trunk",
+              "vertices": 6933,
+              "triangles": 12213
+            }
+          ]
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "models/env/dry_branches_medium_01/dry_branches_medium_01_1k.gltf": {
+      "fileSizeKB": 5.7,
+      "meshCount": 3,
+      "totalVertices": 11386,
+      "totalTriangles": 16803,
+      "materials": [
+        {
+          "index": 0,
+          "name": "dry_branches_medium_01",
+          "doubleSided": true,
+          "alphaMode": "OPAQUE"
+        }
+      ],
+      "meshes": [
+        {
+          "index": 0,
+          "name": "branches_b_dynamesh.001",
+          "vertices": 3641,
+          "triangles": 5616,
+          "boundsMin": [
+            -0.06864907592535019,
+            -0.053956836462020874,
+            -0.4047306180000305
+          ],
+          "boundsMax": [
+            0.06191990152001381,
+            0.08930298686027527,
+            0.37239524722099304
+          ],
+          "primitives": [
+            {
+              "material": "dry_branches_medium_01",
+              "vertices": 3641,
+              "triangles": 5616
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "branches_b_dynamesh.002",
+          "vertices": 3493,
+          "triangles": 5254,
+          "boundsMin": [
+            -0.0599491149187088,
+            -0.0626467615365982,
+            -0.45445898175239563
+          ],
+          "boundsMax": [
+            0.09121467918157578,
+            0.07924063503742218,
+            0.5840448141098022
+          ],
+          "primitives": [
+            {
+              "material": "dry_branches_medium_01",
+              "vertices": 3493,
+              "triangles": 5254
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "branches_b_dynamesh.003",
+          "vertices": 4252,
+          "triangles": 5933,
+          "boundsMin": [
+            -0.13700003921985626,
+            -0.1402200609445572,
+            -0.6343755125999451
+          ],
+          "boundsMax": [
+            0.18606369197368622,
+            0.20076525211334229,
+            0.664777398109436
+          ],
+          "primitives": [
+            {
+              "material": "dry_branches_medium_01",
+              "vertices": 4252,
+              "triangles": 5933
+            }
+          ]
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "models/env/fern_02/fern_02_1k.gltf": {
+      "fileSizeKB": 6.7,
+      "meshCount": 4,
+      "totalVertices": 4337,
+      "totalTriangles": 6232,
+      "materials": [
+        {
+          "index": 0,
+          "name": "fern_02",
+          "doubleSided": true,
+          "alphaMode": "MASK"
+        }
+      ],
+      "meshes": [
+        {
+          "index": 0,
+          "name": "Plane.024",
+          "vertices": 1660,
+          "triangles": 2384,
+          "boundsMin": [
+            -0.5281425714492798,
+            -0.030510280281305313,
+            -0.421874463558197
+          ],
+          "boundsMax": [
+            0.4616048336029053,
+            0.39718443155288696,
+            0.4718152582645416
+          ],
+          "primitives": [
+            {
+              "material": "fern_02",
+              "vertices": 1660,
+              "triangles": 2384
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "Plane.044",
+          "vertices": 1568,
+          "triangles": 2248,
+          "boundsMin": [
+            -0.4299395680427551,
+            -0.028773672878742218,
+            -0.4172818064689636
+          ],
+          "boundsMax": [
+            0.44438624382019043,
+            0.32024669647216797,
+            0.34794387221336365
+          ],
+          "primitives": [
+            {
+              "material": "fern_02",
+              "vertices": 1568,
+              "triangles": 2248
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "Plane.006",
+          "vertices": 544,
+          "triangles": 784,
+          "boundsMin": [
+            -0.2976571321487427,
+            -0.028773518279194832,
+            -0.31126806139945984
+          ],
+          "boundsMax": [
+            0.25428348779678345,
+            0.2580300271511078,
+            0.3021530210971832
+          ],
+          "primitives": [
+            {
+              "material": "fern_02",
+              "vertices": 544,
+              "triangles": 784
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "name": "Plane.059",
+          "vertices": 565,
+          "triangles": 816,
+          "boundsMin": [
+            -0.2907802164554596,
+            -0.013578944839537144,
+            -0.35213664174079895
+          ],
+          "boundsMax": [
+            0.28200197219848633,
+            0.19950860738754272,
+            0.2411416471004486
+          ],
+          "primitives": [
+            {
+              "material": "fern_02",
+              "vertices": 565,
+              "triangles": 816
+            }
+          ]
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "models/env/rock_07/rock_07_1k.gltf": {
+      "fileSizeKB": 2.9,
+      "meshCount": 1,
+      "totalVertices": 7914,
+      "totalTriangles": 14844,
+      "materials": [
+        {
+          "index": 0,
+          "name": "rock_07",
+          "doubleSided": true,
+          "alphaMode": "OPAQUE"
+        }
+      ],
+      "meshes": [
+        {
+          "index": 0,
+          "name": "realCap_Model_3",
+          "vertices": 7914,
+          "triangles": 14844,
+          "boundsMin": [
+            -0.0875801146030426,
+            -0.00190715491771698,
+            -0.17797498404979706
+          ],
+          "boundsMax": [
+            0.08130179345607758,
+            0.1418129950761795,
+            0.14230197668075562
+          ],
+          "primitives": [
+            {
+              "material": "rock_07",
+              "vertices": 7914,
+              "triangles": 14844
+            }
+          ]
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "models/env/rock_09/rock_09_1k.gltf": {
+      "fileSizeKB": 2.7,
+      "meshCount": 1,
+      "totalVertices": 6628,
+      "totalTriangles": 12416,
+      "materials": [
+        {
+          "index": 0,
+          "name": "rock_09",
+          "doubleSided": true,
+          "alphaMode": "OPAQUE"
+        }
+      ],
+      "meshes": [
+        {
+          "index": 0,
+          "name": "realCap_Model_1",
+          "vertices": 6628,
+          "triangles": 12416,
+          "boundsMin": [
+            -0.036732789129018784,
+            -0.0005740977358072996,
+            -0.06106271967291832
+          ],
+          "boundsMax": [
+            0.03727707266807556,
+            0.03229531645774841,
+            0.08356179296970367
+          ],
+          "primitives": [
+            {
+              "material": "rock_09",
+              "vertices": 6628,
+              "triangles": 12416
+            }
+          ]
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "models/env/rock_moss_set_01/rock_moss_set_01_1k.gltf": {
+      "fileSizeKB": 9.8,
+      "meshCount": 6,
+      "totalVertices": 33988,
+      "totalTriangles": 63127,
+      "materials": [
+        {
+          "index": 0,
+          "name": "rock_moss_set_01",
+          "doubleSided": true,
+          "alphaMode": "OPAQUE"
+        }
+      ],
+      "meshes": [
+        {
+          "index": 0,
+          "name": "modelShape.005",
+          "vertices": 6078,
+          "triangles": 11000,
+          "boundsMin": [
+            -1.1140209436416626,
+            -0.6565686464309692,
+            -1.701040267944336
+          ],
+          "boundsMax": [
+            1.1236112117767334,
+            0.8161294460296631,
+            1.6677640676498413
+          ],
+          "primitives": [
+            {
+              "material": "rock_moss_set_01",
+              "vertices": 6078,
+              "triangles": 11000
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "modelShape.002",
+          "vertices": 6192,
+          "triangles": 10996,
+          "boundsMin": [
+            -1.2730549573898315,
+            -0.4656194746494293,
+            -1.6444144248962402
+          ],
+          "boundsMax": [
+            1.3823258876800537,
+            0.7963716983795166,
+            1.619305968284607
+          ],
+          "primitives": [
+            {
+              "material": "rock_moss_set_01",
+              "vertices": 6192,
+              "triangles": 10996
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "modelShape",
+          "vertices": 2741,
+          "triangles": 5000,
+          "boundsMin": [
+            -1.0179996490478516,
+            -0.4108721911907196,
+            -1.0236197710037231
+          ],
+          "boundsMax": [
+            1.0905829668045044,
+            0.6888222694396973,
+            1.0559659004211426
+          ],
+          "primitives": [
+            {
+              "material": "rock_moss_set_01",
+              "vertices": 2741,
+              "triangles": 5000
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "name": "medium.001",
+          "vertices": 5691,
+          "triangles": 10589,
+          "boundsMin": [
+            -0.9502788186073303,
+            -0.6609705686569214,
+            -0.8874189853668213
+          ],
+          "boundsMax": [
+            1.1773505210876465,
+            1.1073492765426636,
+            1.0773223638534546
+          ],
+          "primitives": [
+            {
+              "material": "rock_moss_set_01",
+              "vertices": 5691,
+              "triangles": 10589
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "name": "modelShape.003",
+          "vertices": 8538,
+          "triangles": 16548,
+          "boundsMin": [
+            -0.8606676459312439,
+            -0.5725544691085815,
+            -1.3509392738342285
+          ],
+          "boundsMax": [
+            0.9566551446914673,
+            0.6328962445259094,
+            1.6477245092391968
+          ],
+          "primitives": [
+            {
+              "material": "rock_moss_set_01",
+              "vertices": 8538,
+              "triangles": 16548
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "name": "mesh1-geometry.003",
+          "vertices": 4748,
+          "triangles": 8994,
+          "boundsMin": [
+            -1.2007771730422974,
+            -0.5280566811561584,
+            -1.4801461696624756
+          ],
+          "boundsMax": [
+            0.9252050518989563,
+            0.7337960004806519,
+            1.277156949043274
+          ],
+          "primitives": [
+            {
+              "material": "rock_moss_set_01",
+              "vertices": 4748,
+              "triangles": 8994
+            }
+          ]
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "models/env/shrub_03/shrub_03_1k.gltf": {
+      "fileSizeKB": 7.1,
+      "meshCount": 4,
+      "totalVertices": 5905,
+      "totalTriangles": 8287,
+      "materials": [
+        {
+          "index": 0,
+          "name": "shrub_03",
+          "doubleSided": true,
+          "alphaMode": "MASK"
+        }
+      ],
+      "meshes": [
+        {
+          "index": 0,
+          "name": "Plane.002",
+          "vertices": 1697,
+          "triangles": 2385,
+          "boundsMin": [
+            -0.07354381680488586,
+            -0.0018257149495184422,
+            -0.07270558923482895
+          ],
+          "boundsMax": [
+            0.1270800232887268,
+            0.4009580910205841,
+            0.07849743962287903
+          ],
+          "primitives": [
+            {
+              "material": "shrub_03",
+              "vertices": 1697,
+              "triangles": 2385
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "Plane.054",
+          "vertices": 1530,
+          "triangles": 2134,
+          "boundsMin": [
+            -0.09265579283237457,
+            -0.0008460530661977828,
+            -0.06211003288626671
+          ],
+          "boundsMax": [
+            0.09164728224277496,
+            0.35165777802467346,
+            0.060450129210948944
+          ],
+          "primitives": [
+            {
+              "material": "shrub_03",
+              "vertices": 1530,
+              "triangles": 2134
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "Plane.128",
+          "vertices": 1281,
+          "triangles": 1790,
+          "boundsMin": [
+            -0.03539683669805527,
+            -0.0008309875847771764,
+            -0.052744340151548386
+          ],
+          "boundsMax": [
+            0.06041635572910309,
+            0.30356380343437195,
+            0.060411497950553894
+          ],
+          "primitives": [
+            {
+              "material": "shrub_03",
+              "vertices": 1281,
+              "triangles": 1790
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "name": "Plane.090",
+          "vertices": 1397,
+          "triangles": 1978,
+          "boundsMin": [
+            -0.0477474071085453,
+            -0.0009536516736261547,
+            -0.03508852794766426
+          ],
+          "boundsMax": [
+            0.06502506881952286,
+            0.25459757447242737,
+            0.054190050810575485
+          ],
+          "primitives": [
+            {
+              "material": "shrub_03",
+              "vertices": 1397,
+              "triangles": 1978
+            }
+          ]
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "models/env/tree_stump_01/tree_stump_01_1k.gltf": {
+      "fileSizeKB": 2.7,
+      "meshCount": 1,
+      "totalVertices": 22472,
+      "totalTriangles": 41046,
+      "materials": [
+        {
+          "index": 0,
+          "name": "tree_stump_01",
+          "doubleSided": true,
+          "alphaMode": "OPAQUE"
+        }
+      ],
+      "meshes": [
+        {
+          "index": 0,
+          "name": "tt_01_rep.001",
+          "vertices": 22472,
+          "triangles": 41046,
+          "boundsMin": [
+            -0.7844194173812866,
+            -0.1929784119129181,
+            -0.7604432702064514
+          ],
+          "boundsMax": [
+            0.6411310434341431,
+            0.37968912720680237,
+            0.8298710584640503
+          ],
+          "primitives": [
+            {
+              "material": "tree_stump_01",
+              "vertices": 22472,
+              "triangles": 41046
+            }
+          ]
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "models/env/tree_stump_01/tree_stump_01_opt.glb": {
+      "fileSizeKB": 3208.4,
+      "meshCount": 1,
+      "totalVertices": 7446,
+      "totalTriangles": 12311,
+      "materials": [
+        {
+          "index": 0,
+          "name": "tree_stump_01",
+          "doubleSided": true,
+          "alphaMode": "OPAQUE"
+        }
+      ],
+      "meshes": [
+        {
+          "index": 0,
+          "name": "tt_01_rep.001",
+          "vertices": 7446,
+          "triangles": 12311,
+          "boundsMin": [
+            -0.7843959331512451,
+            -0.19281011819839478,
+            -0.7602779269218445
+          ],
+          "boundsMax": [
+            0.6411310434341431,
+            0.37968912720680237,
+            0.8298710584640503
+          ],
+          "primitives": [
+            {
+              "material": "tree_stump_01",
+              "vertices": 7446,
+              "triangles": 12311
+            }
+          ]
+        }
+      ],
+      "skins": [],
+      "animations": []
+    },
+    "models/env/weed_plant_02/weed_plant_02_1k.gltf": {
+      "fileSizeKB": 8.9,
+      "meshCount": 5,
+      "totalVertices": 7956,
+      "totalTriangles": 11116,
+      "materials": [
+        {
+          "index": 0,
+          "name": "weed_plant_02",
+          "doubleSided": true,
+          "alphaMode": "MASK"
+        }
+      ],
+      "meshes": [
+        {
+          "index": 0,
+          "name": "Plane.001",
+          "vertices": 2059,
+          "triangles": 2967,
+          "boundsMin": [
+            -0.08561167120933533,
+            -0.00856288243085146,
+            -0.11112131178379059
+          ],
+          "boundsMax": [
+            0.13378866016864777,
+            0.06389475613832474,
+            0.17979809641838074
+          ],
+          "primitives": [
+            {
+              "material": "weed_plant_02",
+              "vertices": 2059,
+              "triangles": 2967
+            }
+          ]
+        },
+        {
+          "index": 1,
+          "name": "Plane.003",
+          "vertices": 1656,
+          "triangles": 2273,
+          "boundsMin": [
+            -0.07528062909841537,
+            -0.001182800973765552,
+            -0.11112130433320999
+          ],
+          "boundsMax": [
+            0.11226735264062881,
+            0.06651004403829575,
+            0.08741479367017746
+          ],
+          "primitives": [
+            {
+              "material": "weed_plant_02",
+              "vertices": 1656,
+              "triangles": 2273
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "name": "Plane.033",
+          "vertices": 1199,
+          "triangles": 1766,
+          "boundsMin": [
+            -0.062056250870227814,
+            -0.0015672353329136968,
+            -0.0678434818983078
+          ],
+          "boundsMax": [
+            0.0803200751543045,
+            0.053356561809778214,
+            0.07560799270868301
+          ],
+          "primitives": [
+            {
+              "material": "weed_plant_02",
+              "vertices": 1199,
+              "triangles": 1766
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "name": "Plane.042",
+          "vertices": 1428,
+          "triangles": 1928,
+          "boundsMin": [
+            -0.07664976269006729,
+            -0.0004347926005721092,
+            -0.06183432415127754
+          ],
+          "boundsMax": [
+            0.07741555571556091,
+            0.03851133957505226,
+            0.046274278312921524
+          ],
+          "primitives": [
+            {
+              "material": "weed_plant_02",
+              "vertices": 1428,
+              "triangles": 1928
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "name": "Plane.012",
+          "vertices": 1614,
+          "triangles": 2182,
+          "boundsMin": [
+            -0.07960858196020126,
+            -0.0034620026126503944,
+            -0.03337923809885979
+          ],
+          "boundsMax": [
+            0.039641283452510834,
+            0.0366172157227993,
+            0.027607137337327003
+          ],
+          "primitives": [
+            {
+              "material": "weed_plant_02",
+              "vertices": 1614,
+              "triangles": 2182
+            }
+          ]
+        }
+      ],
+      "skins": [],
+      "animations": []
+    }
+  }
+}
