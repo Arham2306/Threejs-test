@@ -3,9 +3,24 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { AssetLoader } from '../core/AssetLoader';
 import type { ICollisionWorld, IRiverQuery, ITerrainQuery, IUpdatable } from '../core/types';
 import { createRng, fbm2D } from '../utils/noise';
-import { WORLD_SIZE } from './RiverSystem';
+import { WORLD_HALF, WORLD_SIZE } from './RiverSystem';
 
 const DEER_SLOTS = 8;
+const TRAIL_RING_SIZE = 24;
+const TRAIL_SLOTS = DEER_SLOTS + TRAIL_RING_SIZE;
+const MAX_NEAR_INSTANCES = 4800;
+const NEAR_MASK_RES = 256;
+
+interface TrailStamp {
+  x: number;
+  z: number;
+  dirX: number;
+  dirZ: number;
+  radius: number;
+  bornTime: number;
+  duration: number;
+  peakStrength: number;
+}
 
 interface WindShaderHandle {
   uTime: { value: number };
@@ -55,14 +70,37 @@ export class VegetationSystem implements IUpdatable {
     uTime: { value: 0 },
     uCameraPos: { value: new THREE.Vector3() },
     uMaxDist: { value: 80.0 },
+    uNearRingMaxDist: { value: 16.5 },
     uSunDir: { value: new THREE.Vector3(0.68, 0.31, -0.66).normalize() },
     uWorldSize: { value: WORLD_SIZE },
     uCanopyAoMap: { value: null as THREE.Texture | null },
-    uDeerPositions: {
-      value: Array.from({ length: DEER_SLOTS }, () => new THREE.Vector4(9999, 0, 9999, 0)),
+    uWindDir: { value: new THREE.Vector2(0.84, 0.54).normalize() },
+    uTrailPos: {
+      value: Array.from({ length: TRAIL_SLOTS }, () => new THREE.Vector4(9999, 9999, 1.0, 0)),
+    },
+    uTrailDir: {
+      value: Array.from({ length: TRAIL_SLOTS }, () => new THREE.Vector4(0, 1, 0, 0)),
     },
   };
   private readonly plantUniforms: WindShaderHandle[] = [];
+
+  private elapsedTime = 0;
+  private nextTrailSlot = 0;
+  private readonly lastDeerStamp = Array.from({ length: DEER_SLOTS }, () => ({
+    x: 9999,
+    z: 9999,
+    initialized: false,
+  }));
+  private readonly trailStamps: TrailStamp[] = Array.from({ length: TRAIL_RING_SIZE }, () => ({
+    x: 9999,
+    z: 9999,
+    dirX: 0,
+    dirZ: 1,
+    radius: 1.25,
+    bornTime: -999,
+    duration: 4.2,
+    peakStrength: 0,
+  }));
 
   private readonly grassChunks: GrassChunk[] = [];
   private readonly understoryChunks: UnderstoryChunk[] = [];
@@ -72,6 +110,18 @@ export class VegetationSystem implements IUpdatable {
   private totalClumps = 0;
   private activeClumps = 0;
   private activeBlades = 0;
+  private activeChunkClumps = 0;
+  private activeChunkBlades = 0;
+
+  // Near-camera solid 3D hero blade ring state (zero allocations per update)
+  private terrainRef: ITerrainQuery | null = null;
+  private nearMask: Uint8Array | null = null;
+  private nearHeroMesh: THREE.InstancedMesh | null = null;
+  private nearActiveInstances = 0;
+  private readonly lastRingCamPos = new THREE.Vector3(9999, 9999, 9999);
+  private readonly lastRingCamDir = new THREE.Vector3(0, 0, 1);
+  private lastRingQuality = -1;
+  private readonly tmpRingCol = new THREE.Color();
 
   // Reusable culling temporaries (zero per-frame allocations)
   private readonly frustum = new THREE.Frustum();
@@ -108,7 +158,9 @@ export class VegetationSystem implements IUpdatable {
       sys.grassUniforms.uCanopyAoMap.value = fallbackTex;
     }
 
+    sys.terrainRef = terrain;
     sys.buildGrassField(terrain, collision);
+    sys.buildNearHeroGrassRing(terrain, collision);
     sys.buildRiverReeds(terrain, river);
     await sys.buildPolyHavenUnderstory(loader, terrain);
     sys.buildMeadowWildflowers(terrain, collision);
@@ -674,28 +726,37 @@ export class VegetationSystem implements IUpdatable {
 
   private injectBotanicalShader(
     mat: THREE.MeshStandardMaterial,
-    options: { isGrassTuft: boolean; isCardAtlas: boolean; cacheKey: string },
+    options: { isGrassTuft: boolean; isCardAtlas: boolean; isSolidHeroBlade?: boolean; cacheKey: string },
   ): void {
+    const isSolidHero = Boolean(options.isSolidHeroBlade);
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = this.grassUniforms.uTime;
       shader.uniforms.uCameraPos = this.grassUniforms.uCameraPos;
       shader.uniforms.uMaxDist = this.grassUniforms.uMaxDist;
+      shader.uniforms.uNearRingMaxDist = this.grassUniforms.uNearRingMaxDist;
       shader.uniforms.uSunDir = this.grassUniforms.uSunDir;
       shader.uniforms.uWorldSize = this.grassUniforms.uWorldSize;
       shader.uniforms.uCanopyAoMap = this.grassUniforms.uCanopyAoMap;
-      shader.uniforms.uDeerPositions = this.grassUniforms.uDeerPositions;
+      shader.uniforms.uWindDir = this.grassUniforms.uWindDir;
+      shader.uniforms.uTrailPos = this.grassUniforms.uTrailPos;
+      shader.uniforms.uTrailDir = this.grassUniforms.uTrailDir;
 
       shader.vertexShader =
         `
-        ${options.isGrassTuft ? 'attribute float aBladeFrac;' : ''}
+        ${options.isGrassTuft || isSolidHero ? 'attribute float aBladeFrac;' : ''}
+        ${isSolidHero ? 'attribute float aBladeTint; varying float vBladeTint;' : ''}
         uniform float uTime;
         uniform vec3 uCameraPos;
         uniform float uMaxDist;
+        uniform float uNearRingMaxDist;
         uniform float uWorldSize;
         uniform sampler2D uCanopyAoMap;
-        uniform vec4 uDeerPositions[${DEER_SLOTS}];
+        uniform vec2 uWindDir;
+        uniform vec4 uTrailPos[${TRAIL_SLOTS}];
+        uniform vec4 uTrailDir[${TRAIL_SLOTS}];
         varying float vBladeFrac;
         varying float vSunBacklight;
+        varying float vGustCrest;
         varying vec2 vBladeUv;
         varying float vGrassCanopyAo;
         varying vec3 vGrassWorldPos;
@@ -703,14 +764,19 @@ export class VegetationSystem implements IUpdatable {
         ` + shader.vertexShader;
 
       shader.vertexShader = shader.vertexShader.replace(
-        '#include <begin_vertex>',
+        '#include <beginnormal_vertex>',
         `
-        #include <begin_vertex>
-        ${options.isGrassTuft ? 'vBladeFrac = clamp(aBladeFrac, 0.0, 1.0);' : 'vBladeFrac = clamp(position.y * 2.4, 0.0, 1.0);'}
+        #include <beginnormal_vertex>
+        ${options.isGrassTuft || isSolidHero ? 'vBladeFrac = clamp(aBladeFrac, 0.0, 1.0);' : 'vBladeFrac = clamp(position.y * 2.4, 0.0, 1.0);'}
+        ${isSolidHero ? 'vBladeTint = aBladeTint;' : ''}
         vBladeUv = uv;
         vec4 instOrigin = vec4(0.0, 0.0, 0.0, 1.0);
+        vec3 instX = vec3(1.0, 0.0, 0.0);
+        vec3 instZ = vec3(0.0, 0.0, 1.0);
         #ifdef USE_INSTANCING
           instOrigin = instanceMatrix * instOrigin;
+          instX = normalize(instanceMatrix[0].xyz);
+          instZ = normalize(instanceMatrix[2].xyz);
         #endif
         vec4 grassBaseW = modelMatrix * instOrigin;
         vec2 aoUv = clamp((grassBaseW.xz + uWorldSize * 0.5) / uWorldSize, 0.0, 1.0);
@@ -719,43 +785,119 @@ export class VegetationSystem implements IUpdatable {
         float camDist = length(instOrigin.xz - uCameraPos.xz);
         vGrassCamDist = camDist;
         // Smooth height shrink near max LOD distance to eliminate visible popping
-        float fadeMax = ${options.isCardAtlas ? 'min(uMaxDist, 46.0)' : 'uMaxDist'};
-        float distFade = 1.0 - smoothstep(fadeMax - 12.0, fadeMax, camDist);
-        transformed *= distFade;
+        float fadeMax = ${isSolidHero ? 'uNearRingMaxDist' : options.isCardAtlas ? 'min(uMaxDist, 46.0)' : 'uMaxDist'};
+        float fadeSpan = ${isSolidHero ? '4.0' : '12.0'};
+        float distFade = 1.0 - smoothstep(fadeMax - fadeSpan, fadeMax, camDist);
 
-        // Damper wind motion in the distance for stability & cheaper visual noise
-        float windLod = 1.0 - smoothstep(24.0, 68.0, camDist);
-        float windWave = sin(uTime * 1.85 + instOrigin.x * 0.21 + instOrigin.z * 0.16) * 0.65
-                       + sin(uTime * 3.15 + instOrigin.x * 0.52 - instOrigin.z * 0.40) * 0.35;
-        float bendAmt = vBladeFrac * vBladeFrac * windLod * distFade;
-        transformed.x += windWave * ${options.isCardAtlas ? '0.12' : '0.14'} * bendAmt;
-        transformed.z += windWave * ${options.isCardAtlas ? '0.08' : '0.09'} * bendAmt;
+        // Zero-VTF scrolling world wind gust field + swirling cross-eddy
+        float windLod = 1.0 - smoothstep(26.0, 74.0, camDist);
+        float wAlong = dot(grassBaseW.xz, uWindDir);
+        float wAcross = dot(grassBaseW.xz, vec2(-uWindDir.y, uWindDir.x));
+        float macroA = sin(wAlong * 0.145 - uTime * 1.35 + sin(wAcross * 0.085 + uTime * 0.35) * 1.4);
+        float macroB = cos(wAlong * 0.27 - wAcross * 0.16 - uTime * 1.95);
+        float gustWave = smoothstep(-0.35, 0.85, macroA * 0.65 + macroB * 0.35);
 
-        // Wildlife trampling response (active within near range)
-        if (camDist < 55.0) {
-          for (int i = 0; i < ${DEER_SLOTS}; i++) {
-            vec4 dp = uDeerPositions[i];
-            if (dp.w > 0.01) {
-              vec2 delta = instOrigin.xz - dp.xz;
-              float distSq = dot(delta, delta);
-              float rad = dp.w;
-              if (distSq < rad * rad) {
-                float dist = sqrt(max(distSq, 0.0001));
-                float push = (1.0 - dist / rad) * vBladeFrac * vBladeFrac;
-                vec2 pushDir = delta / dist;
-                transformed.y -= push * 0.24;
-                transformed.x += pushDir.x * push * 0.22;
-                transformed.z += pushDir.y * push * 0.22;
+        float swirlAngle = sin(wAcross * 0.11 + wAlong * 0.05 - uTime * 0.55) * 0.34;
+        float sSin = sin(swirlAngle);
+        float sCos = cos(swirlAngle);
+        vec2 worldWind2D = vec2(
+          uWindDir.x * sCos - uWindDir.y * sSin,
+          uWindDir.x * sSin + uWindDir.y * sCos
+        );
+
+        vec3 wDir3 = vec3(worldWind2D.x, 0.0, worldWind2D.y);
+        vec2 localWindXZ = normalize(vec2(dot(wDir3, instX), dot(wDir3, instZ)) + vec2(1e-5, 0.0));
+
+        float clumpPhase = fract(sin(dot(grassBaseW.xz, vec2(12.9898, 78.233))) * 43758.5453);
+        float tipFlutter = sin(uTime * 4.4 + wAlong * 1.4 - wAcross * 1.1 + clumpPhase * 6.283185)
+                         * (0.35 + 0.65 * gustWave);
+        float gustMag = (0.14 + gustWave * ${options.isCardAtlas ? '0.52' : '0.78'}) * (0.82 + 0.36 * clumpPhase);
+        float grassBendAngle = clamp(
+          gustMag * (0.25 + 0.75 * vBladeFrac) * vBladeFrac * windLod * distFade,
+          0.0,
+          ${options.isCardAtlas ? '0.68' : '0.96'}
+        );
+
+        // Live deer + persistent spring-back grass trails (32 slots, zero vertex texture fetch)
+        vec2 trailWorldVec = vec2(0.0);
+        float trailWeight = 0.0;
+        if (camDist < 42.0) {
+          for (int i = 0; i < ${TRAIL_SLOTS}; i++) {
+            vec4 tp = uTrailPos[i];
+            if (tp.w > 0.01) {
+              vec2 delta = grassBaseW.xz - tp.xy;
+              float dSq = dot(delta, delta);
+              float rad = tp.z;
+              if (dSq < rad * rad) {
+                float dist = sqrt(max(dSq, 1e-4));
+                float falloff = 1.0 - dist / rad;
+                falloff = falloff * falloff * (3.0 - 2.0 * falloff);
+                float w = falloff * tp.w;
+                vec2 radial = delta / dist;
+                vec2 fwd = uTrailDir[i].xy;
+                vec2 partDir = normalize(radial * 0.72 + fwd * 0.52 + vec2(1e-4, 0.0));
+                trailWorldVec += partDir * w;
+                trailWeight = max(trailWeight, w);
               }
             }
           }
         }
+
+        vec3 trailW3 = vec3(trailWorldVec.x, 0.0, trailWorldVec.y);
+        vec2 localTrailVec = vec2(dot(trailW3, instX), dot(trailW3, instZ));
+        float ltLen = length(localTrailVec);
+        vec2 localTrailXZ = ltLen > 1e-4 ? localTrailVec / ltLen : localWindXZ;
+
+        float activeWindAngle = grassBendAngle * (1.0 - trailWeight * 0.72);
+        float trailAngle = clamp(trailWeight * (0.35 + 0.85 * vBladeFrac) * vBladeFrac * distFade, 0.0, 1.18);
+        vec2 totalBendVec = localWindXZ * activeWindAngle + localTrailXZ * trailAngle;
+        float finalBendAngle = clamp(length(totalBendVec), 0.0, 1.22);
+        vec2 finalBendDir = finalBendAngle > 1e-4 ? totalBendVec / finalBendAngle : localWindXZ;
+        vec2 finalPerpDir = vec2(-finalBendDir.y, finalBendDir.x);
+
+        vGustCrest = clamp(gustWave * vBladeFrac * windLod * (1.0 - trailWeight * 0.65), 0.0, 1.0);
+        vSunBacklight = clamp((gustWave * 0.85 + 0.15) * (1.0 - trailWeight * 0.35), 0.0, 1.0);
+
+        // Tilt shading normal smoothly with combined wind + trail deflection
+        float nSin = sin(finalBendAngle * 0.85);
+        float nCos = cos(finalBendAngle * 0.85);
+        float alongN = dot(objectNormal.xz, finalBendDir);
+        vec3 tiltedN = objectNormal;
+        tiltedN.xz += finalBendDir * (objectNormal.y * nSin - alongN * (1.0 - nCos));
+        tiltedN.y = max(objectNormal.y * nCos - alongN * nSin, 0.18);
+        objectNormal = normalize(tiltedN);
+        `,
+      );
+
+      shader.vertexShader = shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+        #include <begin_vertex>
+        transformed *= distFade;
+        ${
+          isSolidHero
+            ? `
+        // Subtle grazing-angle thickening prevents sub-pixel flicker on 1.4cm solid 3D blades
+        float edgeSign = uv.x < 0.45 ? -1.0 : (uv.x > 0.55 ? 1.0 : 0.0);
+        vec2 heroTan = normalize(vec2(objectNormal.z, -objectNormal.x) + vec2(1e-4, 0.0));
+        transformed.xz += heroTan * (edgeSign * 0.0035 * (1.0 - vBladeFrac * 0.75) * distFade);
+        `
+            : ''
+        }
+
+        // Unified arc-length-preserving cantilever bending for wind & persistent trails
+        float origY = max(transformed.y, 0.0);
+        float bCos = cos(finalBendAngle);
+        float bSin = sin(finalBendAngle);
+        transformed.y = origY * bCos;
+        transformed.xz += finalBendDir * (origY * bSin);
+        transformed.xz += finalPerpDir * (tipFlutter * (1.0 - trailWeight * 0.75) * origY * vBladeFrac * vBladeFrac * 0.14 * windLod * distFade);
+
         vec4 finalGrassWp = vec4(transformed, 1.0);
         #ifdef USE_INSTANCING
           finalGrassWp = instanceMatrix * finalGrassWp;
         #endif
         vGrassWorldPos = (modelMatrix * finalGrassWp).xyz;
-        vSunBacklight = clamp(windWave * 0.5 + 0.5, 0.0, 1.0);
         `,
       );
 
@@ -764,26 +906,40 @@ export class VegetationSystem implements IUpdatable {
         uniform vec3 uSunDir;
         varying float vBladeFrac;
         varying float vSunBacklight;
+        varying float vGustCrest;
         varying vec2 vBladeUv;
         varying float vGrassCanopyAo;
         varying vec3 vGrassWorldPos;
         varying float vGrassCamDist;
+        ${isSolidHero ? 'varying float vBladeTint;' : ''}
         ` + shader.fragmentShader;
 
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <map_fragment>',
         `
         #include <map_fragment>
+        ${
+          isSolidHero
+            ? `
+        float midrib = 1.0 - smoothstep(0.0, 0.22, abs(vBladeUv.x - 0.5));
+        float rootAo = mix(0.42, 1.06, smoothstep(0.0, 0.52, vBladeFrac));
+        vec3 greenBase = mix(vec3(0.28, 0.44, 0.16), vec3(0.62, 0.86, 0.36), smoothstep(0.0, 0.42, vBladeFrac));
+        greenBase *= mix(vec3(0.90, 0.96, 0.86), vec3(1.14, 1.15, 0.72), vBladeFrac);
+        vec3 strawCol = mix(vec3(0.42, 0.34, 0.15), vec3(0.96, 0.84, 0.42), smoothstep(0.0, 0.78, vBladeFrac));
+        diffuseColor.rgb = mix(greenBase, strawCol, step(0.5, vBladeTint)) * rootAo * (0.94 + midrib * 0.12);
+        `
+            : options.isCardAtlas
+              ? `
         #ifdef USE_MAP
           diffuseColor.a *= mix(1.0, 1.55, smoothstep(6.0, 40.0, vGrassCamDist));
         #endif
-        ${
-          options.isCardAtlas
-            ? `
         float rootAo = mix(0.52, 1.05, smoothstep(0.0, 0.68, vBladeFrac));
         diffuseColor.rgb *= rootAo;
         `
-            : `
+              : `
+        #ifdef USE_MAP
+          diffuseColor.a *= mix(1.0, 1.55, smoothstep(6.0, 40.0, vGrassCamDist));
+        #endif
         float rootAo = mix(0.48, 1.04, smoothstep(0.0, 0.48, vBladeFrac));
         vec3 tipWarmth = mix(vec3(0.92, 0.98, 0.88), vec3(1.06, 1.05, 0.80), vBladeFrac);
         diffuseColor.rgb *= rootAo * tipWarmth;
@@ -801,11 +957,11 @@ export class VegetationSystem implements IUpdatable {
         `,
       );
 
-      if (options.isGrassTuft) {
+      if (options.isGrassTuft || isSolidHero) {
         shader.fragmentShader = shader.fragmentShader.replace(
           '#include <roughnessmap_fragment>',
           `
-          float roughnessFactor = mix(0.88, 0.52, vBladeFrac);
+          float roughnessFactor = mix(${isSolidHero ? '0.86' : '0.88'}, ${isSolidHero ? '0.36' : '0.42'}, vBladeFrac);
           `,
         );
       }
@@ -818,7 +974,7 @@ export class VegetationSystem implements IUpdatable {
         reflectedLight.directDiffuse *= mix(0.58, 1.06, vGrassCanopyAo);
         vec3 gV = normalize(cameraPosition - vGrassWorldPos);
         float gBack = pow(clamp(dot(-gV, uSunDir), 0.0, 1.0), 3.0);
-        reflectedLight.directDiffuse += diffuseColor.rgb * vec3(0.88, 0.90, 0.28) * (gBack * 0.42 + 0.10 * vSunBacklight) * vBladeFrac * vGrassCanopyAo;
+        reflectedLight.directDiffuse += diffuseColor.rgb * vec3(0.90, 0.91, 0.30) * (gBack * 0.48 + vGustCrest * 0.22 + 0.06 * vSunBacklight) * vBladeFrac * vGrassCanopyAo;
         `,
       );
     };
@@ -838,7 +994,7 @@ export class VegetationSystem implements IUpdatable {
       metalness: 0.0,
       side: THREE.DoubleSide,
     });
-    this.injectBotanicalShader(mat, { isGrassTuft: true, isCardAtlas: false, cacheKey: 'grass-tuft-atlas-v5' });
+    this.injectBotanicalShader(mat, { isGrassTuft: true, isCardAtlas: false, cacheKey: 'grass-tuft-atlas-v8-trails' });
     return mat;
   }
 
@@ -1041,6 +1197,308 @@ export class VegetationSystem implements IUpdatable {
 
     this.activeClumps = this.totalClumps;
     this.activeBlades = this.totalClumps * 34;
+    this.activeChunkClumps = this.totalClumps;
+    this.activeChunkBlades = this.totalClumps * 34;
+  }
+
+  private buildNearClearanceMask(terrain: ITerrainQuery, collision: ICollisionWorld): Uint8Array {
+    const res = NEAR_MASK_RES;
+    const mask = new Uint8Array(res * res);
+
+    for (let gz = 0; gz < res; gz++) {
+      const z = -WORLD_HALF + (gz / (res - 1)) * WORLD_SIZE;
+      for (let gx = 0; gx < res; gx++) {
+        const x = -WORLD_HALF + (gx / (res - 1)) * WORLD_SIZE;
+        if (Math.hypot(x, z) > 84) continue;
+
+        const bankDist = terrain.getRiverDistanceAt(x, z);
+        if (bankDist < 0.30) continue;
+
+        const y = terrain.getHeightAt(x, z);
+        if (y < 0.08) continue;
+
+        const slope = terrain.getSlopeAt(x, z);
+        if (slope > 0.35) continue;
+
+        let obsFactor = 1.0;
+        const nearby = collision.queryNearby(x, z, 2.0);
+        for (let k = 0; k < nearby.length; k++) {
+          const c = nearby[k];
+          if (c.kind === 'circle') {
+            const d = Math.hypot(x - c.x, z - c.z);
+            const clearRad = c.radius + (c.tag === 'tree' ? 0.90 : 0.55);
+            if (d < c.radius + 0.16) {
+              obsFactor = 0.0;
+              break;
+            } else if (d < clearRad) {
+              obsFactor = Math.min(obsFactor, (d - c.radius - 0.16) / Math.max(clearRad - c.radius - 0.16, 0.01));
+            }
+          }
+        }
+        if (obsFactor <= 0.02) continue;
+
+        const patch = fbm2D(x * 0.06 + 1.7, z * 0.06 - 2.9, 2);
+        const meadowBoost = 1.0 - THREE.MathUtils.smoothstep(Math.hypot(x - 4, z - 12), 16, 48);
+        const steepFade = 1.0 - THREE.MathUtils.smoothstep(slope, 0.22, 0.35);
+        const density = THREE.MathUtils.clamp((0.76 + patch * 0.22 + meadowBoost * 0.18) * steepFade * obsFactor, 0, 1);
+        mask[gz * res + gx] = Math.round(density * 255);
+      }
+    }
+
+    return mask;
+  }
+
+  private buildNearHeroTuftGeometry(): THREE.BufferGeometry {
+    const blades: Array<{
+      ox: number;
+      oz: number;
+      yaw: number;
+      lean: number;
+      arch: number;
+      h: number;
+      w: number;
+      tint: number;
+    }> = [
+      { ox: 0.0, oz: 0.0, yaw: 0.25, lean: 0.05, arch: 0.09, h: 0.31, w: 0.017, tint: 0.0 },
+      { ox: 0.048, oz: -0.028, yaw: 1.52, lean: 0.07, arch: 0.11, h: 0.26, w: 0.015, tint: 0.0 },
+      { ox: -0.045, oz: 0.036, yaw: 2.85, lean: 0.06, arch: 0.12, h: 0.34, w: 0.018, tint: 0.0 },
+      { ox: -0.032, oz: -0.044, yaw: 4.18, lean: 0.08, arch: 0.08, h: 0.23, w: 0.014, tint: 0.0 },
+      { ox: 0.036, oz: 0.042, yaw: 5.42, lean: 0.10, arch: 0.15, h: 0.40, w: 0.013, tint: 1.0 },
+    ];
+
+    const segs = 4;
+    const positions: number[] = [];
+    const normals: number[] = [];
+    const uvs: number[] = [];
+    const bladeFracs: number[] = [];
+    const bladeTints: number[] = [];
+    const indices: number[] = [];
+
+    for (const b of blades) {
+      const baseVert = positions.length / 3;
+      const cosY = Math.cos(b.yaw);
+      const sinY = Math.sin(b.yaw);
+      const tanX = cosY;
+      const tanZ = -sinY;
+
+      for (let i = 0; i < segs; i++) {
+        const t = i / segs;
+        const hw = b.w * Math.pow(1 - t, 0.85) * 0.5;
+        const lz = t * b.lean + t * t * b.arch;
+        const ly = t * b.h - t * t * b.arch * 0.22;
+
+        const wx0 = b.ox - hw * cosY + lz * sinY;
+        const wz0 = b.oz + hw * sinY + lz * cosY;
+        const wx1 = b.ox + hw * cosY + lz * sinY;
+        const wz1 = b.oz - hw * sinY + lz * cosY;
+
+        const ny = 0.85 + 0.22 * t;
+        const nlLen = Math.hypot(-tanX * 0.48, ny, -tanZ * 0.48) || 1;
+        const nrLen = Math.hypot(tanX * 0.48, ny, tanZ * 0.48) || 1;
+
+        positions.push(wx0, ly, wz0, wx1, ly, wz1);
+        normals.push(
+          (-tanX * 0.48) / nlLen,
+          ny / nlLen,
+          (-tanZ * 0.48) / nlLen,
+          (tanX * 0.48) / nrLen,
+          ny / nrLen,
+          (tanZ * 0.48) / nrLen,
+        );
+        uvs.push(0, t, 1, t);
+        bladeFracs.push(t, t);
+        bladeTints.push(b.tint, b.tint);
+      }
+
+      const tipLz = b.lean + b.arch;
+      const tipLy = b.h - b.arch * 0.22;
+      positions.push(b.ox + tipLz * sinY, tipLy, b.oz + tipLz * cosY);
+      normals.push(0, 1, 0);
+      uvs.push(0.5, 1.0);
+      bladeFracs.push(1.0);
+      bladeTints.push(b.tint);
+
+      for (let i = 0; i < segs - 1; i++) {
+        const b0 = baseVert + i * 2;
+        const b1 = b0 + 1;
+        const t0 = b0 + 2;
+        const t1 = b0 + 3;
+        indices.push(b0, b1, t0, b1, t1, t0);
+      }
+      const lastLeft = baseVert + (segs - 1) * 2;
+      const tipIdx = baseVert + segs * 2;
+      indices.push(lastLeft, lastLeft + 1, tipIdx);
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setAttribute('aBladeFrac', new THREE.Float32BufferAttribute(bladeFracs, 1));
+    geo.setAttribute('aBladeTint', new THREE.Float32BufferAttribute(bladeTints, 1));
+    geo.setIndex(indices);
+    return geo;
+  }
+
+  private createNearHeroGrassMaterial(): THREE.MeshStandardMaterial {
+    const mat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(0xffffff),
+      roughness: 0.65,
+      metalness: 0.0,
+      side: THREE.DoubleSide,
+    });
+    this.injectBotanicalShader(mat, {
+      isGrassTuft: false,
+      isCardAtlas: false,
+      isSolidHeroBlade: true,
+      cacheKey: 'grass-near-hero-3d-v1',
+    });
+    return mat;
+  }
+
+  private buildNearHeroGrassRing(terrain: ITerrainQuery, collision: ICollisionWorld): void {
+    this.nearMask = this.buildNearClearanceMask(terrain, collision);
+    const heroGeo = this.buildNearHeroTuftGeometry();
+    const heroMat = this.createNearHeroGrassMaterial();
+
+    const im = new THREE.InstancedMesh(heroGeo, heroMat, MAX_NEAR_INSTANCES);
+    im.castShadow = false;
+    im.receiveShadow = true;
+    im.frustumCulled = false;
+    im.setColorAt(0, new THREE.Color(1, 1, 1));
+    im.count = 0;
+    im.visible = false;
+    this.group.add(im);
+    this.nearHeroMesh = im;
+  }
+
+  private updateNearHeroRing(camera: THREE.Camera, qualityGrassScale: number): void {
+    const im = this.nearHeroMesh;
+    const mask = this.nearMask;
+    const terrain = this.terrainRef;
+    if (!im || !mask || !terrain) return;
+
+    if (qualityGrassScale < 0.65) {
+      im.count = 0;
+      im.visible = false;
+      this.nearActiveInstances = 0;
+      this.lastRingQuality = qualityGrassScale;
+      return;
+    }
+
+    const moved = this.lastRingCamPos.distanceToSquared(camera.position) > 0.42;
+    const turned = this.lastRingCamDir.dot(this.tmpCamDir) < 0.996;
+    const qualChanged = Math.abs(qualityGrassScale - this.lastRingQuality) > 0.01;
+    if (!moved && !turned && !qualChanged) return;
+
+    this.lastRingCamPos.copy(camera.position);
+    this.lastRingCamDir.copy(this.tmpCamDir);
+    this.lastRingQuality = qualityGrassScale;
+
+    const isHigh = qualityGrassScale >= 0.9;
+    const ringRad = isHigh ? 16.5 : 12.5;
+    const cell = isHigh ? 0.24 : 0.28;
+    const maxInst = isHigh ? MAX_NEAR_INSTANCES : 2200;
+    const ringRadSq = ringRad * ringRad;
+    this.grassUniforms.uNearRingMaxDist.value = ringRad;
+
+    const fwdLen = Math.hypot(this.tmpCamDir.x, this.tmpCamDir.z);
+    const checkCone = fwdLen >= 0.25;
+    const fwdX = checkCone ? this.tmpCamDir.x / fwdLen : 0;
+    const fwdZ = checkCone ? this.tmpCamDir.z / fwdLen : 1;
+
+    const minGx = Math.floor((camera.position.x - ringRad) / cell);
+    const maxGx = Math.ceil((camera.position.x + ringRad) / cell);
+    const minGz = Math.floor((camera.position.z - ringRad) / cell);
+    const maxGz = Math.ceil((camera.position.z + ringRad) / cell);
+
+    const matArr = im.instanceMatrix.array as Float32Array;
+    const colArr = im.instanceColor ? (im.instanceColor.array as Float32Array) : null;
+    const invWorld = (NEAR_MASK_RES - 1) / WORLD_SIZE;
+    let count = 0;
+
+    for (let gz = minGz; gz <= maxGz && count < maxInst; gz++) {
+      for (let gx = minGx; gx <= maxGx && count < maxInst; gx++) {
+        // Fast deterministic integer hash locked to world grid coordinates
+        let s = (Math.imul(gx, 374761393) + Math.imul(gz, 668265263)) | 0;
+        s = Math.imul(s ^ (s >>> 13), 1274126177) | 0;
+        s ^= s >>> 16;
+        const h1 = (s & 0xffff) / 65536;
+        const h2 = ((s >>> 16) & 0xffff) / 65536;
+
+        let s2 = (Math.imul(gx, 2246822519) ^ Math.imul(gz, 3266489917)) | 0;
+        s2 = Math.imul(s2 ^ (s2 >>> 15), 668265263) | 0;
+        const h3 = ((s2 >>> 8) & 0xffff) / 65536;
+        const h4 = ((s2 >>> 16) & 0xff) / 256;
+
+        const wx = (gx + 0.5 + (h1 - 0.5) * 0.88) * cell;
+        const wz = (gz + 0.5 + (h2 - 0.5) * 0.88) * cell;
+        const dx = wx - camera.position.x;
+        const dz = wz - camera.position.z;
+        const distSq = dx * dx + dz * dz;
+        if (distSq > ringRadSq) continue;
+
+        if (checkCone && distSq > 5.0) {
+          const dist = Math.sqrt(distSq);
+          if (dx * fwdX + dz * fwdZ < dist * 0.28) continue;
+        }
+
+        const mx = Math.floor((wx + WORLD_HALF) * invWorld + 0.5);
+        const mz = Math.floor((wz + WORLD_HALF) * invWorld + 0.5);
+        if (mx < 0 || mx >= NEAR_MASK_RES || mz < 0 || mz >= NEAR_MASK_RES) continue;
+        const maskVal = mask[mz * NEAR_MASK_RES + mx];
+        if (maskVal < 36 || h3 * 255 > maskVal) continue;
+
+        const wy = terrain.getHeightAt(wx, wz);
+        if (wy < 0.08) continue;
+
+        const maskFrac = maskVal / 255;
+        const yaw = h4 * Math.PI * 2;
+        const cY = Math.cos(yaw);
+        const sY = Math.sin(yaw);
+        const scaleXZ = 0.84 + h1 * 0.40;
+        const scaleY = (0.72 + h2 * 0.62) * (0.75 + 0.25 * maskFrac);
+
+        const base = count * 16;
+        matArr[base] = cY * scaleXZ;
+        matArr[base + 1] = 0;
+        matArr[base + 2] = -sY * scaleXZ;
+        matArr[base + 3] = 0;
+
+        matArr[base + 4] = 0;
+        matArr[base + 5] = scaleY;
+        matArr[base + 6] = 0;
+        matArr[base + 7] = 0;
+
+        matArr[base + 8] = sY * scaleXZ;
+        matArr[base + 9] = 0;
+        matArr[base + 10] = cY * scaleXZ;
+        matArr[base + 11] = 0;
+
+        matArr[base + 12] = wx;
+        matArr[base + 13] = wy - 0.025;
+        matArr[base + 14] = wz;
+        matArr[base + 15] = 1;
+
+        if (colArr) {
+          const hue = 0.228 + (h3 - 0.5) * 0.04;
+          const sat = 0.22 + h4 * 0.18;
+          const light = 0.68 + h2 * 0.18;
+          this.tmpRingCol.setHSL(hue, sat, light);
+          const cBase = count * 3;
+          colArr[cBase] = this.tmpRingCol.r;
+          colArr[cBase + 1] = this.tmpRingCol.g;
+          colArr[cBase + 2] = this.tmpRingCol.b;
+        }
+        count++;
+      }
+    }
+
+    im.count = count;
+    im.visible = count > 0;
+    im.instanceMatrix.needsUpdate = true;
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    this.nearActiveInstances = count;
   }
 
   private buildRiverReeds(terrain: ITerrainQuery, river: IRiverQuery): void {
@@ -1134,13 +1592,21 @@ export class VegetationSystem implements IUpdatable {
         `
         #include <begin_vertex>
         vec4 instP = vec4(0.0, 0.0, 0.0, 1.0);
+        vec3 pInstX = vec3(1.0, 0.0, 0.0);
+        vec3 pInstZ = vec3(0.0, 0.0, 1.0);
         #ifdef USE_INSTANCING
           instP = instanceMatrix * instP;
+          pInstX = normalize(instanceMatrix[0].xyz);
+          pInstZ = normalize(instanceMatrix[2].xyz);
         #endif
+        vec3 pWindW = normalize(vec3(0.84, 0.0, 0.54));
+        vec2 pLocalWind = normalize(vec2(dot(pWindW, pInstX), dot(pWindW, pInstZ)) + vec2(1e-5, 0.0));
         float hW = clamp(position.y * 1.4, 0.0, 1.0);
-        float sway = sin(uTime * 2.1 + instP.x * 0.31 + instP.z * 0.27) * ${amp.toFixed(3)} * hW;
-        transformed.x += sway;
-        transformed.z += sway * 0.6;
+        float pGust = sin(uTime * 1.45 - instP.x * 0.14 - instP.z * 0.09) * 0.65
+                    + sin(uTime * 3.1 - instP.x * 0.31 + instP.z * 0.24) * 0.35;
+        float sway = (0.35 + 0.65 * (pGust * 0.5 + 0.5)) * ${amp.toFixed(3)} * hW * hW;
+        transformed.xz += pLocalWind * sway;
+        transformed.y -= sway * 0.22;
         `,
       );
     };
@@ -1424,7 +1890,7 @@ export class VegetationSystem implements IUpdatable {
       roughness: 0.72,
       metalness: 0.0,
     });
-    this.injectBotanicalShader(mat, { isGrassTuft: false, isCardAtlas: true, cacheKey: 'meadow-botanical-cards-v2' });
+    this.injectBotanicalShader(mat, { isGrassTuft: false, isCardAtlas: true, cacheKey: 'meadow-botanical-cards-v5-trails' });
 
     // Build 4 crossed-quad geometries mapped cleanly inside each 2x2 atlas quadrant
     const tileCoords: Array<[number, number]> = [
@@ -1751,14 +2217,52 @@ export class VegetationSystem implements IUpdatable {
     }
   }
 
-  public setDeerPositions(positions: ReadonlyArray<{ x: number; y: number; z: number }>): void {
-    const arr = this.grassUniforms.uDeerPositions.value;
+  public setDeerPositions(
+    positions: ReadonlyArray<{ x: number; y: number; z: number; fx?: number; fz?: number; speed?: number }>,
+  ): void {
+    const posArr = this.grassUniforms.uTrailPos.value;
+    const dirArr = this.grassUniforms.uTrailDir.value;
+
     for (let i = 0; i < DEER_SLOTS; i++) {
       if (i < positions.length) {
         const p = positions[i];
-        arr[i].set(p.x, p.y, p.z, 1.35);
+        const rawFx = p.fx ?? 0;
+        const rawFz = p.fz ?? 1;
+        const fLen = Math.hypot(rawFx, rawFz) || 1;
+        const fx = rawFx / fLen;
+        const fz = rawFz / fLen;
+        const speed = p.speed ?? 0;
+        const liveRad = speed > 2.4 ? 1.50 : 1.32;
+
+        posArr[i].set(p.x, p.z, liveRad, 1.0);
+        dirArr[i].set(fx, fz, 0, 0);
+
+        const last = this.lastDeerStamp[i];
+        if (!last.initialized) {
+          last.x = p.x;
+          last.z = p.z;
+          last.initialized = true;
+        } else {
+          const dx = p.x - last.x;
+          const dz = p.z - last.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist >= 0.72) {
+            const st = this.trailStamps[this.nextTrailSlot];
+            st.x = (p.x + last.x) * 0.5;
+            st.z = (p.z + last.z) * 0.5;
+            st.dirX = dx / dist;
+            st.dirZ = dz / dist;
+            st.radius = speed > 2.4 ? 1.48 : 1.24;
+            st.duration = speed > 2.4 ? 4.8 : 4.2;
+            st.peakStrength = speed > 2.4 ? 0.96 : 0.88;
+            st.bornTime = this.elapsedTime;
+            this.nextTrailSlot = (this.nextTrailSlot + 1) % TRAIL_RING_SIZE;
+            last.x = p.x;
+            last.z = p.z;
+          }
+        }
       } else {
-        arr[i].set(9999, 0, 9999, 0);
+        posArr[i].set(9999, 9999, 1.0, 0);
       }
     }
   }
@@ -1773,8 +2277,13 @@ export class VegetationSystem implements IUpdatable {
 
     this.grassUniforms.uCameraPos.value.copy(camera.position);
     this.grassUniforms.uMaxDist.value = maxDist;
+    this.updateNearHeroRing(camera, qualityGrassScale);
 
-    if (!moved && !turned && !settingsChanged) return;
+    if (!moved && !turned && !settingsChanged) {
+      this.activeClumps = this.activeChunkClumps + this.nearActiveInstances;
+      this.activeBlades = this.activeChunkBlades + this.nearActiveInstances * 5;
+      return;
+    }
 
     this.lastCamPos.copy(camera.position);
     this.lastCamDir.copy(this.tmpCamDir);
@@ -1924,8 +2433,10 @@ export class VegetationSystem implements IUpdatable {
       }
     }
 
-    this.activeClumps = clumpsSum;
-    this.activeBlades = bladesSum;
+    this.activeChunkClumps = clumpsSum;
+    this.activeChunkBlades = bladesSum;
+    this.activeClumps = clumpsSum + this.nearActiveInstances;
+    this.activeBlades = bladesSum + this.nearActiveInstances * 5;
   }
 
   public getGrassBladeCount(): number {
@@ -1941,7 +2452,31 @@ export class VegetationSystem implements IUpdatable {
   }
 
   public update(_dt: number, elapsed: number): void {
+    this.elapsedTime = elapsed;
     this.grassUniforms.uTime.value = elapsed;
+
+    const posArr = this.grassUniforms.uTrailPos.value;
+    const dirArr = this.grassUniforms.uTrailDir.value;
+    for (let k = 0; k < TRAIL_RING_SIZE; k++) {
+      const st = this.trailStamps[k];
+      const slot = DEER_SLOTS + k;
+      if (st.peakStrength <= 0) {
+        posArr[slot].w = 0;
+        continue;
+      }
+      const age = (elapsed - st.bornTime) / st.duration;
+      if (age < 0 || age >= 1) {
+        posArr[slot].w = 0;
+        continue;
+      }
+      const pressIn = THREE.MathUtils.smoothstep(age, 0.0, 0.05);
+      const decay = Math.pow(1.0 - age, 1.55);
+      const rebound = 1.0 + 0.07 * Math.sin(age * Math.PI * 5.0) * (1.0 - age);
+      const strength = THREE.MathUtils.clamp(st.peakStrength * pressIn * decay * rebound, 0.0, 1.0);
+      posArr[slot].set(st.x, st.z, st.radius, strength);
+      dirArr[slot].set(st.dirX, st.dirZ, 0, 0);
+    }
+
     for (let i = 0; i < this.plantUniforms.length; i++) {
       this.plantUniforms[i].uTime.value = elapsed;
     }

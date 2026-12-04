@@ -160,7 +160,7 @@ async function bootstrap(): Promise<void> {
   engine.scene.add(wildlife.group);
   engine.registerUpdatable(wildlife);
   engine.setDeerProvider(() => wildlife.getSnapshots());
-  const deerPosBuffer = Array.from({ length: 8 }, () => ({ x: 9999, y: 0, z: 9999 }));
+  const deerPosBuffer = Array.from({ length: 8 }, () => ({ x: 9999, y: 0, z: 9999, fx: 0, fz: 1, speed: 0 }));
   engine.registerUpdatable({
     update: () => {
       const snaps = wildlife.getSnapshots();
@@ -168,6 +168,9 @@ async function bootstrap(): Promise<void> {
         deerPosBuffer[i].x = snaps[i].position.x;
         deerPosBuffer[i].y = snaps[i].position.y;
         deerPosBuffer[i].z = snaps[i].position.z;
+        deerPosBuffer[i].fx = snaps[i].forward.x;
+        deerPosBuffer[i].fz = snaps[i].forward.z;
+        deerPosBuffer[i].speed = snaps[i].speed;
       }
       vegetation.setDeerPositions(deerPosBuffer);
     },
